@@ -14,7 +14,7 @@
 UI 走「石墨灰 + 单一琥珀强调色 + 1px 描边」的工具型审美：没有渐变、没有毛玻璃、
 没有大圆角、没有 emoji 装饰。信息密度优先。
 
-它能做的事情是实打实的：多轨时间线、逐帧吸附、关键帧、转场、23 个内置特效、
+它能做的事情是实打实的：多轨时间线、逐帧吸附、关键帧、转场、24 个内置特效、
 文字动画、H.264 导出（自带 MP4 封装器）、插件扩展、工程可保存可迁移。
 
 ---
@@ -24,7 +24,7 @@ UI 走「石墨灰 + 单一琥珀强调色 + 1px 描边」的工具型审美：�
 | 形态 | 产物 | 说明 |
 |---|---|---|
 | Windows | `dist/win-unpacked/DreikanterCut.exe` | Electron 33 外壳，内置本地 HTTP 服务；原生保存对话框；`npm run build:desktop` 一键打包 |
-| Android | `dist/DreikanterCut-1.0.0-android.apk` | WebView 外壳 + 内置 `NanoServer`（解决 ES Module 的 CORS 与视频 Range 拖动）；`npm run build:android` |
+| Android | `dist/DreikanterCut-1.1.0-android.apk` | WebView 外壳 + 内置 `NanoServer`（解决 ES Module 的 CORS 与视频 Range 拖动）；`npm run build:android` |
 | Web | `npm start` → <http://127.0.0.1:4331> | 直接静态托管 `app/` 即可，无需构建步骤 |
 
 三端共用 `app/` 里同一份代码，没有平台分支逻辑（只通过 `window.dkc` 判断是否在桌面壳里）。
