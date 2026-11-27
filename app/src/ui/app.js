@@ -1042,6 +1042,11 @@ export function createApp(deps) {
       try { storage.saveAutosave(store.project); } catch { }
     });
 
+    // 窗口不可见时暂停：rAF 会被节流，继续播会音画不同步
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && store.playing) store.pause();
+    });
+
     // 响应式（无头/模拟器下 window.innerWidth 不一定随视口变化，优先用根元素宽度）
     const viewportW = () => document.documentElement.clientWidth || window.innerWidth || 0;
     let wasCompact = null;
@@ -1052,9 +1057,9 @@ export function createApp(deps) {
       appEl.classList.toggle('compact', isCompact);
       appEl.classList.toggle('tiny-screen', w < 700);
       if (isCompact !== wasCompact) {
-        // 进入/退出窄屏时重置抽屉状态
+        // 进入/退出窄屏时重置抽屉状态：桌面端两栏都展开，窄屏两栏都收起
         document.body.classList.toggle('panel-left-hidden', isCompact);
-        document.body.classList.toggle('panel-right-hidden', true);
+        document.body.classList.toggle('panel-right-hidden', isCompact);
         wasCompact = isCompact;
       }
       app.ui.viewer.requestFit();

@@ -175,12 +175,19 @@ try {
   await check('播放推进播放头', async () => {
     const r = await evaluate(page, `
       const s = window.__DKC.store;
-      s.setPlayhead(0.2); s.play();
-      await new Promise(r => setTimeout(r, 800));
-      const t = s.playhead; s.pause();
+      s.setPlayhead(0.2);
+      if (!s.playing) s.play();
+      const t0 = performance.now();
+      let t = s.playhead;
+      while (performance.now() - t0 < 4000) {
+        await new Promise(r => setTimeout(r, 120));
+        t = s.playhead;
+        if (t > 0.65) break;
+      }
+      s.pause();
       return t.toFixed(3);`);
     const t = parseFloat(r);
-    if (t < 0.35) throw new Error('播放头只到 ' + t);
+    if (t < 0.5) throw new Error('播放头只到 ' + t);
     return `播放头 0.2 → ${t}s`;
   });
   await check('分割片段', async () => {

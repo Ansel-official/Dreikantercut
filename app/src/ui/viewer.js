@@ -280,8 +280,8 @@ export class Viewer {
   updateOsd() {
     const p = this.store.project;
     this.osdL.textContent = `${p.width}×${p.height} · ${Math.round(p.fps)}fps`;
-    const t = this.store.playhead;
-    this.osdR.textContent = this.store.playing ? 'PLAY' : 'PAUSE';
+    const hasPicture = p.clips.some((c) => c.kind !== 'audio');
+    this.osdR.textContent = hasPicture ? (this.store.playing ? 'PLAY' : 'PAUSE') : '';
   }
 
   updateMeta(drawMs) {

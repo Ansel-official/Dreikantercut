@@ -366,8 +366,9 @@ input[type="checkbox"] { accent-color: var(--accent); width: 13px; height: 13px;
   padding: 6px 8px; font: 10px var(--mono); color: rgba(255, 255, 255, 0.55);
 }
 .viewer-empty {
-  position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
-  color: var(--tx-3); gap: 10px; padding: 20px;
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 12px;
+  text-align: center; color: var(--tx-3); padding: 20px;
 }
 .viewer-empty .k { display: inline-block; padding: 1px 5px; border: 1px solid var(--line-3); border-radius: 2px; font: 10px var(--mono); color: var(--tx-2); margin: 0 2px; }
 .vh-title { font: 600 11px/1.6 var(--font); color: var(--tx-2); letter-spacing: 0.02em; }
