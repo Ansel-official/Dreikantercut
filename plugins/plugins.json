@@ -1,0 +1,36 @@
+{
+  "format": "dreikantercut-plugins",
+  "version": 1,
+  "plugins": [
+    {
+      "id": "letterbox",
+      "dir": "letterbox",
+      "name": "宽银幕遮幅",
+      "version": "1.0.0",
+      "author": "DreikanterCut",
+      "description": "添加 2.39:1 / 2.76:1 电影遮幅黑边，可调比例与位置。",
+      "main": "index.js",
+      "category": "效果"
+    },
+    {
+      "id": "rgb-split",
+      "dir": "rgb-split",
+      "name": "RGB 分离",
+      "version": "1.0.0",
+      "author": "DreikanterCut",
+      "description": "红蓝通道错位的色差/故障感效果，支持角度与强度。",
+      "main": "index.js",
+      "category": "效果"
+    },
+    {
+      "id": "quick-ops",
+      "dir": "quick-ops",
+      "name": "批量工具",
+      "version": "1.0.0",
+      "author": "DreikanterCut",
+      "description": "批量设置时长、按标记切片、一键对齐等效率命令，并注册到命令面板。",
+      "main": "index.js",
+      "category": "面板"
+    }
+  ]
+}

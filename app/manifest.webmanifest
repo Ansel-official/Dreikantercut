@@ -1,0 +1,19 @@
+{
+  "name": "DreikanterCut",
+  "short_name": "DKCut",
+  "version": "1.0.0",
+  "description": "轻量非线性剪辑器：时间线、多轨、关键帧、插件、离线导出",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d0e10",
+  "theme_color": "#0d0e10",
+  "categories": ["video", "productivity", "graphics"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/logo.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "file_handlers": []
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0d0e10">
+<meta name="description" content="DreikanterCut 1.0 — 轻量非线性剪辑器">
+<title>DreikanterCut</title>
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles/app.css">
+<script>
+  // 启动期错误收集：便于无头自检与用户反馈
+  window.__DKC_ERR = [];
+  window.addEventListener('error', function (e) {
+    window.__DKC_ERR.push(String(e.message) + ' @ ' + (e.filename || '') + ':' + (e.lineno || 0));
+    var box = document.getElementById('bootError');
+    if (box) { box.hidden = false; box.textContent = window.__DKC_ERR.join('\n'); }
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    window.__DKC_ERR.push('promise: ' + String(e.reason && e.reason.message || e.reason));
+  });
+</script>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="menubar" id="menubar"></header>
+  <div class="body">
+    <nav class="rail" id="rail" aria-label="工具区"></nav>
+    <main class="stage" id="stage">
+      <div class="upper" id="upper">
+        <aside class="panel-slot left" id="leftPanel"></aside>
+        <div class="splitter splitter-v" id="splitL" role="separator" aria-orientation="vertical"></div>
+        <section class="viewer-slot" id="viewerHost"></section>
+        <div class="splitter splitter-v" id="splitR" role="separator" aria-orientation="vertical"></div>
+        <aside class="panel-slot right" id="inspector"></aside>
+      </div>
+      <div class="splitter splitter-h" id="splitT" role="separator" aria-orientation="horizontal"></div>
+      <section class="timeline-host" id="timelineHost"></section>
+    </main>
+  </div>
+  <footer class="statusbar" id="statusbar"></footer>
+</div>
+<pre id="bootError" class="boot-error" hidden></pre>
+<div id="modalRoot"></div>
+<div id="toastRoot" class="toasts" aria-live="polite"></div>
+<div id="dropVeil" class="drop-veil" hidden><div class="drop-veil-inner"><span>释放以导入媒体</span></div></div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

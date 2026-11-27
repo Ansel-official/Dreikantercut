@@ -1,0 +1,23 @@
+{
+  "name": "dreikantercut",
+  "productName": "DreikanterCut",
+  "version": "1.0.0",
+  "description": "轻量非线性剪辑器：多轨时间线、关键帧、插件、离线导出（零依赖）",
+  "author": "Apsis severs & Ansel Design",
+  "license": "MIT",
+  "private": true,
+  "homepage": "https://github.com/Ansel-official/dreikantercut",
+  "keywords": ["video-editor", "nle", "timeline", "webcodecs", "electron", "android"],
+  "scripts": {
+    "start": "node tools/serve.mjs 4331",
+    "serve": "node tools/serve.mjs 4331",
+    "test": "node tools/e2e.mjs",
+    "test:desktop": "node tools/e2e-desktop.mjs",
+    "icons": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/make-icons.ps1",
+    "build:desktop": "node tools/build-desktop.mjs",
+    "build:android": "node tools/build-android.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

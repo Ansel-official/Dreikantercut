@@ -1,0 +1,13 @@
+{
+  "name": "dreikantercut",
+  "productName": "DreikanterCut",
+  "version": "1.0.0",
+  "description": "轻量非线性剪辑器：多轨时间线、关键帧、插件、离线导出",
+  "author": "Apsis severs & Ansel Design",
+  "license": "MIT",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  }
+}
