@@ -3,7 +3,7 @@
  *   node tools/build-desktop.mjs [--no-zip] [--electron <dist>] [--rcedit <exe>]
  * 产物：
  *   dist/win-unpacked/DreikanterCut.exe
- *   dist/DreikanterCut-1.0.0-win-x64.zip
+ *   dist/DreikanterCut-1.1.0-win-x64.zip
  */
 import { cpSync, existsSync, mkdirSync, rmSync, renameSync, readFileSync, writeFileSync, statSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -16,7 +16,7 @@ const DESKTOP = path.join(ROOT, 'platforms', 'desktop');
 const DIST = path.join(ROOT, 'dist');
 const OUT = path.join(DIST, 'win-unpacked');
 const PRODUCT = 'DreikanterCut';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const argv = process.argv.slice(2);
 const argOf = (flag) => {

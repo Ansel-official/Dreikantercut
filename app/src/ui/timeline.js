@@ -742,8 +742,8 @@ export class Timeline {
 
   startClipDrag(e, clipEl) {
     const s = this.store;
-    const id = clipEl.dataset.id;
-    const clip = clipById(s.project, id);
+    let id = clipEl.dataset.id;
+    let clip = clipById(s.project, id);
     if (!clip) return;
     const track = trackById(s.project, clip.trackId);
     if (track?.locked) { toast('轨道已锁定', 'warn'); return; }
@@ -767,7 +767,20 @@ export class Timeline {
     if (!s.selection.has(id)) return;
 
     const mode = handle ? 'trim' : 'move';
-    s.begin(mode === 'trim' ? '裁剪片段' : '移动片段');
+    const altCopy = !!e.altKey && !handle;
+    s.begin(altCopy ? '复制并移动片段' : mode === 'trim' ? '裁剪片段' : '移动片段');
+
+    // Alt + 拖动：复制一份再拖副本，原片段留在原位
+    if (altCopy) {
+      const copy = ops.deepCopyClip(clip);
+      copy.start = clip.start;
+      clip = copy;
+      id = copy.id;
+      s.project.clips.push(copy);
+      s.select([id]);
+      s.live('复制片段');
+    }
+
     const startX = e.clientX;
     const orig = {
       start: clip.start,
@@ -780,6 +793,12 @@ export class Timeline {
     const exclude = new Set(s.selection);
     const points = s.project.settings.snap ? ops.snapPoints(s.project, s.playhead, exclude) : [];
     const snapOn = !!s.project.settings.snap;
+    // 波纹模式：同一轨道上、原片段之后的片段跟着一起移动
+    const later = (s.project.settings.ripple && mode === 'move')
+      ? s.project.clips
+        .filter((c) => c.trackId === clip.trackId && c.id !== clip.id && c.start >= orig.start + orig.duration - 1e-4)
+        .map((c) => ({ c, start: c.start }))
+      : [];
     let moved = false;
 
     const onMove = (ev) => {
@@ -798,12 +817,13 @@ export class Timeline {
         ns = Math.max(0, ns);
         clip.start = ns;
         const targetTrackId = this.trackAt(ev.clientY);
-        if (targetTrackId && targetTrackId !== clip.trackId) {
+        if (targetTrackId && targetTrackId !== clip.trackId && later.length === 0) {
           const tt = trackById(s.project, targetTrackId);
           if (tt && !tt.locked && (tt.kind === 'audio') === (clip.kind === 'audio')) {
             clip.trackId = tt.id;
           }
         }
+        for (const it of later) it.c.start = Math.max(0, it.start + (ns - orig.start));
         this.showSnapGuide(snapped ? ns : null);
         s.live('移动片段');
       } else if (isLeftTrim) {
@@ -841,7 +861,9 @@ export class Timeline {
       this.showSnapGuide(null);
       if (moved) {
         ops.finalizePlacement(s.project, clip);
-        s.commit(mode === 'trim' ? '裁剪片段' : '移动片段');
+        s.commit(altCopy ? '复制并移动片段' : mode === 'trim' ? '裁剪片段' : later.length ? '波纹移动片段' : '移动片段');
+      } else if (altCopy) {
+        s.cancel(); // 只是点了一下：不留下重复片段
       } else {
         s.commit('选择');
       }

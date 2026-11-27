@@ -75,6 +75,19 @@ export class Store extends Emitter {
   get undoLabel() { return this._undo.length ? this._undo[this._undo.length - 1].label : ''; }
   get redoLabel() { return this._redo.length ? this._redo[this._redo.length - 1].label : ''; }
 
+  /** 撤销栈快照（给历史面板用）：index = 保留多少步 */
+  historyEntries() {
+    return this._undo.map((e, i) => ({ index: i + 1, label: e.label }));
+  }
+
+  /** 跳到历史中的某一步（0 = 回到最初） */
+  gotoHistory(keep) {
+    const target = clamp(Math.round(keep), 0, this._undo.length);
+    let guard = 0;
+    while (this._undo.length > target && guard++ < 500) this.undo();
+    while (this._undo.length < target && this._redo.length && guard++ < 500) this.redo();
+  }
+
   begin(label = '编辑') {
     if (this._tx) this.commit();
     this._tx = { label, before: snapshotOf(this.project), sel: Array.from(this.selection) };

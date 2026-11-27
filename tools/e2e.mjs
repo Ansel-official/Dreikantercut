@@ -314,6 +314,120 @@ try {
     return `${r} 个属性行`;
   });
 
+  console.log('\n== V1.1 新功能 ==');
+  await check('风格滤镜（黑白预设）', async () => {
+    const r = await evaluate(page, `
+      const d = window.__DKC;
+      const s = d.store;
+      const clip = s.project.clips.find(c => c.kind === 'video');
+      s.select([clip.id]);
+      s.begin('fx');
+      clip.effects = [{ id: 'fx_look', type: 'look', enabled: true, params: { preset: 'bw', amount: 1 } }];
+      s.commit();
+      s.setPlayhead(clip.start + 0.4);
+      await new Promise(r => setTimeout(r, 800));
+      const c = d.app.ui.viewer.canvas;
+      const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let colorful = 0, total = 0;
+      for (let i = 0; i < px.length; i += 4 * 53) {
+        total++;
+        const mx = Math.max(px[i], px[i+1], px[i+2]);
+        const mn = Math.min(px[i], px[i+1], px[i+2]);
+        if (mx - mn > 18) colorful++;
+      }
+      return JSON.stringify({ colorful, total });`);
+    const j = JSON.parse(r);
+    if (j.colorful / j.total > 0.12) throw new Error('黑白滤镜未生效：' + r);
+    return `彩色采样点 ${j.colorful}/${j.total}`;
+  });
+
+  await check('画幅快捷切换（竖屏）', async () => {
+    const r = await evaluate(page, `
+      const d = window.__DKC;
+      const p = d.store.project;
+      const before = p.width + 'x' + p.height;
+      const sel = d.app.ui.viewer.aspectSel;
+      sel.value = '1080x1920';
+      sel.dispatchEvent(new Event('change'));
+      await new Promise(r => setTimeout(r, 450));
+      const after = p.width + 'x' + p.height;
+      const cw = d.app.ui.viewer.canvas.width, ch = d.app.ui.viewer.canvas.height;
+      sel.value = '1920x1080';
+      sel.dispatchEvent(new Event('change'));
+      await new Promise(r => setTimeout(r, 350));
+      return JSON.stringify({ before, after, cw, ch, restored: p.width + 'x' + p.height });`);
+    const j = JSON.parse(r);
+    if (j.after !== '1080x1920') throw new Error('画幅未切换 ' + r);
+    if (j.ch <= j.cw) throw new Error('画布未按竖屏重排 ' + r);
+    if (j.restored !== '1920x1080') throw new Error('恢复失败 ' + r);
+    return `${j.before} → ${j.after}（画布 ${j.cw}×${j.ch}）`;
+  });
+
+  await check('历史记录面板与跳转', async () => {
+    const r = await evaluate(page, `
+      const s = window.__DKC.store;
+      const id = s.project.clips.find(x => x.kind === 'video').id;
+      const base = s.project.clips.find(x => x.id === id).start;
+      s.begin('测试一步');
+      s.project.clips.find(x => x.id === id).start = base + 0.2;
+      s.commit();
+      s.begin('测试二步');
+      s.project.clips.find(x => x.id === id).start = base + 0.5;
+      s.commit();
+      const len = s.historyEntries().length;
+      s.gotoHistory(len - 1);   // 只回退最后一步（测试二步）
+      // 撤销会整表替换，必须重新取对象
+      const jumped = s.project.clips.find(x => x.id === id).start;
+      window.__DKC.app.view.openHistory();
+      await new Promise(r => setTimeout(r, 250));
+      const rows = document.querySelectorAll('.modal-back .pal-item').length;
+      document.querySelector('.modal-back .modal-head .btn').click();
+      return JSON.stringify({ base: +base.toFixed(3), jumped: +jumped.toFixed(3), rows, len });`);
+    const j = JSON.parse(r);
+    if (Math.abs(j.jumped - (j.base + 0.2)) > 1e-3) throw new Error('历史跳转位置错误 ' + r);
+    if (j.rows < 3) throw new Error('历史列表条数异常 ' + r);
+    return `${j.len} 步历史 · ${j.rows} 行 · 回跳到 +0.2s`;
+  });
+
+  await check('Alt + 拖动复制片段', async () => {
+    const pos = JSON.parse(await evaluate(page, `
+      const el = document.querySelector('.clip');
+      el.scrollIntoView({ block: 'nearest', inline: 'center' });
+      await new Promise(r => setTimeout(r, 120));
+      const r = el.getBoundingClientRect();
+      return JSON.stringify({
+        x: Math.round(r.left + Math.min(50, r.width / 3)),
+        y: Math.round(r.top + r.height / 2),
+        n: window.__DKC.store.project.clips.length,
+      });`));
+    await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.x, y: pos.y, button: 'left', buttons: 1, clickCount: 1, modifiers: 1 });
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x + 90, y: pos.y, button: 'left', buttons: 1, modifiers: 1 });
+    await sleep(60);
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x + 130, y: pos.y, button: 'left', buttons: 1, modifiers: 1 });
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.x + 130, y: pos.y, button: 'left', buttons: 0, clickCount: 1, modifiers: 1 });
+    await sleep(300);
+    const n = await evaluate(page, 'return window.__DKC.store.project.clips.length;');
+    if (Number(n) !== pos.n + 1) throw new Error(`片段数 ${pos.n} → ${n}，未生成副本`);
+    return `片段 ${pos.n} → ${n}`;
+  });
+
+  await check('导出预设（抖音竖屏）', async () => {
+    await evaluate(page, 'window.__DKC.app.file.exportDialog(); return true;');
+    await sleep(600);
+    const r = await evaluate(page, `
+      const btn = [...document.querySelectorAll('.modal-back .btn.small')].find((b) => b.textContent === '抖音竖屏');
+      if (!btn) return 'no-preset';
+      btn.click();
+      await new Promise(r => setTimeout(r, 150));
+      const vals = [...document.querySelectorAll('.modal-back select')].map((s) => s.value);
+      document.querySelector('.modal-back .modal-head .btn').click();
+      return JSON.stringify(vals);`);
+    if (r === 'no-preset') throw new Error('找不到预设按钮');
+    const vals = JSON.parse(r);
+    if (!vals.includes('1080x1920')) throw new Error('预设未套用分辨率：' + r);
+    return `格式/分辨率/帧率 = ${vals.join(' / ')}`;
+  });
+
   console.log('\n== 窄屏布局 ==');
   await page.send('Emulation.setDeviceMetricsOverride', { width: 430, height: 880, deviceScaleFactor: 2, mobile: true });
   await sleep(600);

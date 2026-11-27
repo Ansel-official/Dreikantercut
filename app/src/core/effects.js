@@ -341,6 +341,62 @@ effects.register({
   },
 });
 
+/* --------------------------------------------------------- 风格滤镜 ---- */
+
+/**
+ * 一键风格：用一组 CSS 滤镜参数描述「看片感」，强度参数在原片与风格之间插值。
+ * 全部走 filter 通道，单次绘制，性能与单个调色特效相当。
+ */
+const LOOKS = [
+  { id: 'cinema', name: '电影青橙', contrast: 1.12, saturate: 0.9, hue: -8, sepia: 0.04, brightness: 1.02 },
+  { id: 'film', name: '胶片暖调', brightness: 1.05, contrast: 1.06, saturate: 0.88, sepia: 0.2 },
+  { id: 'bw', name: '黑白纪实', grayscale: 1, contrast: 1.16, brightness: 1.02 },
+  { id: 'punch', name: '高反差', contrast: 1.36, saturate: 1.14 },
+  { id: 'fade', name: '褪色感', contrast: 0.88, saturate: 0.78, brightness: 1.09 },
+  { id: 'night', name: '冷调夜景', brightness: 0.92, contrast: 1.12, hue: 12, saturate: 0.95 },
+  { id: 'sunset', name: '日落暖调', hue: -14, saturate: 1.2, brightness: 1.05, sepia: 0.1 },
+  { id: 'forest', name: '森系清新', hue: 16, saturate: 0.92, brightness: 1.04, contrast: 0.98 },
+  { id: 'cyber', name: '赛博霓虹', contrast: 1.18, saturate: 1.38, hue: -30 },
+  { id: 'vhs', name: '复古 VHS', contrast: 0.95, saturate: 0.86, sepia: 0.26, brightness: 1.03, blur: 0.4 },
+  { id: 'cream', name: '奶油柔光', brightness: 1.12, contrast: 0.9, saturate: 0.86, sepia: 0.08 },
+  { id: 'doc', name: '纪实中性', contrast: 1.06, saturate: 0.96 },
+];
+
+const LOOK_MAP = new Map(LOOKS.map((l) => [l.id, l]));
+
+effects.register({
+  id: 'look',
+  name: '风格滤镜',
+  category: '滤镜',
+  kind: 'filter',
+  params: [
+    {
+      key: 'preset', label: '预设', type: 'select', default: 'cinema',
+      options: LOOKS.map((l) => ({ value: l.id, label: l.name })),
+    },
+    { key: 'amount', label: '强度', type: 'range', min: 0, max: 1, step: 0.01, default: 1 },
+  ],
+  filter(p) {
+    const look = LOOK_MAP.get(p.preset) || LOOK_MAP.get('cinema');
+    const a = clamp(p.amount ?? 1, 0, 1);
+    if (a <= 0.001) return 'none';
+    const lerpFactor = (v) => (v == null ? 1 : 1 + (v - 1) * a);
+    const lerpAbs = (v) => (v == null ? 0 : v * a);
+    const parts = [];
+    parts.push(`brightness(${lerpFactor(look.brightness).toFixed(3)})`);
+    parts.push(`contrast(${lerpFactor(look.contrast).toFixed(3)})`);
+    parts.push(`saturate(${lerpFactor(look.saturate).toFixed(3)})`);
+    if (look.hue) parts.push(`hue-rotate(${lerpAbs(look.hue).toFixed(1)}deg)`);
+    if (look.sepia) parts.push(`sepia(${lerpAbs(look.sepia).toFixed(3)})`);
+    if (look.grayscale) parts.push(`grayscale(${lerpAbs(look.grayscale).toFixed(3)})`);
+    if (look.blur) parts.push(`blur(${lerpAbs(look.blur).toFixed(2)}px)`);
+    return parts.join(' ');
+  },
+});
+
+/** 风格滤镜预设表（供 UI 做缩略卡片） */
+export const LOOK_PRESETS = LOOKS;
+
 /* 特效实例参数合并（供渲染器调用） */
 export function effectParams(fx) {
   const def = effects.get(fx.type);

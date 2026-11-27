@@ -93,12 +93,13 @@ render(ctx, {project, time, frameFor})
 exportVideo()
   ├─ 逐帧：t = start + i/fps
   │    ├─ 收集该帧需要的片段（含转场里的前一段）
-  │    ├─ await pool.seekClipFrame(clip, t)   // seek 到精确时间点
+  │    ├─ Promise.all 并行 await pool.seekClipFrame(clip, t)   // 不同片段用不同解码元素
   │    ├─ compositor.render(...)              // 与预览同一个合成器
   │    └─ new VideoFrame(canvas) → VideoEncoder.encode()
   ├─ 音频：OfflineAudioContext 离线混音
   │    ├─ decodeAudioData 缓存每个素材
   │    ├─ 每个片段一个 BufferSource + GainNode（音量关键帧 20Hz 采样成 automation）
+  │    ├─ 所有片段汇入总线 DynamicsCompressor 限幅（-3dB / 12:1）
   │    └─ 渲染完成 → AudioEncoder(AAC) 分 1024 帧喂入
   └─ Mp4Muxer
        ├─ ftyp

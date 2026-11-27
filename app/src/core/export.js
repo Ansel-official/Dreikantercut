@@ -75,6 +75,15 @@ export async function renderAudioMix({ project, pool, range, sampleRate = 48000,
   const ctx = new OAC(channels, frames, sampleRate);
   const soloMode = project.tracks.some((t) => t.solo);
 
+  // 总线限幅：多轨叠加很容易削波，用一个温和的压缩器兜底
+  const bus = ctx.createDynamicsCompressor();
+  bus.threshold.value = -3;
+  bus.knee.value = 8;
+  bus.ratio.value = 12;
+  bus.attack.value = 0.003;
+  bus.release.value = 0.25;
+  bus.connect(ctx.destination);
+
   const tasks = [];
   for (const track of project.tracks) {
     if (track.muted || (soloMode && !track.solo)) continue;
@@ -110,7 +119,7 @@ export async function renderAudioMix({ project, pool, range, sampleRate = 48000,
     src.playbackRate.value = speed;
     const gain = ctx.createGain();
     src.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(bus);
 
     // 音量自动化（含关键帧与淡入淡出），20Hz 采样即可
     const step = 0.05;
@@ -208,7 +217,7 @@ export async function exportVideo(opts) {
       if (encodeError) throw encodeError;
       const t = range.start + i / fps;
 
-      // 1) 把所有相关片段 seek 到目标时间
+      // 1) 把所有相关片段 seek 到目标时间（并行：不同片段用不同解码元素）
       const needed = [];
       for (const track of visualTracks) {
         const list = project.clips.filter((c) => c.trackId === track.id).sort((a, b) => a.start - b.start);
@@ -222,8 +231,10 @@ export async function exportVideo(opts) {
           }
         }
       }
-      for (const { clip, at } of needed) {
-        await pool.seekClipFrame(clip, at);
+      if (needed.length === 1) {
+        await pool.seekClipFrame(needed[0].clip, needed[0].at);
+      } else if (needed.length > 1) {
+        await Promise.all(needed.map(({ clip, at }) => pool.seekClipFrame(clip, at).catch(() => null)));
       }
 
       // 2) 合成

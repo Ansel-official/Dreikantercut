@@ -11,7 +11,7 @@ import * as storage from './core/storage.js';
 import { createProject } from './core/model.js';
 import { createApp } from './ui/app.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 async function boot() {
   const t0 = performance.now();

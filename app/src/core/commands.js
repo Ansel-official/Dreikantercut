@@ -117,6 +117,7 @@ export function installBuiltins(app) {
     /* 编辑 */
     { id: 'edit.undo', title: '撤销', group: '编辑', key: 'mod+z', enabled: () => s().canUndo, run: () => s().undo() },
     { id: 'edit.redo', title: '重做', group: '编辑', key: ['mod+shift+z', 'mod+y'], enabled: () => s().canRedo, run: () => s().redo() },
+    { id: 'edit.history', title: '历史记录…', group: '编辑', key: 'mod+alt+z', run: () => app.view.openHistory() },
     { id: 'edit.cut', title: '剪切片段', group: '编辑', key: 'mod+x', run: () => app.edit.cut() },
     { id: 'edit.copy', title: '复制片段', group: '编辑', key: 'mod+c', run: () => app.edit.copy() },
     { id: 'edit.paste', title: '粘贴到播放头', group: '编辑', key: 'mod+v', run: () => app.edit.paste() },

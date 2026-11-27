@@ -7,7 +7,7 @@ import { projectRange, RES_PRESETS } from '../core/model.js';
 import {
   capabilities, exportVideo, exportWebM, exportFrame, exportAudioWav, verifyMediaBlob,
 } from '../core/export.js';
-import { modal, toast, sliderRow, selectRow, toggleRow, rowEl } from './widgets.js';
+import { modal, toast, sliderRow, selectRow, toggleRow, rowEl, confirmDialog } from './widgets.js';
 
 export async function openExportDialog(app) {
   const s = app.store;
@@ -53,6 +53,34 @@ export async function openExportDialog(app) {
   });
   form.append(fmtSelect.el);
 
+  // 平台预设：一键套用分辨率 + 帧率 + 码率
+  const PRESETS = [
+    { id: 'bili', label: 'B站 1080p', w: 1920, h: 1080, fps: 30, br: 14 },
+    { id: 'yt60', label: 'YouTube 60', w: 1920, h: 1080, fps: 60, br: 22 },
+    { id: 'douyin', label: '抖音竖屏', w: 1080, h: 1920, fps: 30, br: 10 },
+    { id: 'xhs', label: '小红书 3:4', w: 1080, h: 1440, fps: 30, br: 10 },
+    { id: 'square', label: '方形 1:1', w: 1080, h: 1080, fps: 30, br: 10 },
+  ];
+  const applyPreset = (pr) => {
+    state.width = pr.w;
+    state.height = pr.h;
+    state.fps = pr.fps;
+    state.bitrate = pr.br;
+    resSelect.set(`${pr.w}x${pr.h}`);
+    bitRateRow.set(pr.br);
+    fpsCtl.set(String(pr.fps));
+    updateEstimate();
+  };
+  const presetBox = h('div', { class: 'row', style: { alignItems: 'flex-start' } },
+    h('div', { class: 'lbl' }, '预设'),
+    h('div', { class: 'val', style: { flexWrap: 'wrap', gap: '4px' } },
+      PRESETS.map((pr) => h('button', {
+        class: 'btn small',
+        title: `${pr.w}×${pr.h} · ${pr.fps}fps · ${pr.br}Mbps`,
+        onclick: () => applyPreset(pr),
+      }, pr.label))));
+  form.append(presetBox);
+
   const resSelect = selectRow({
     label: '分辨率',
     value: `${state.width}x${state.height}`,
@@ -74,21 +102,20 @@ export async function openExportDialog(app) {
   });
   form.append(bitRateRow.el);
 
-  form.append(selectRow({
+  const fpsCtl = selectRow({
     label: '帧率', value: String(state.fps), options: [24, 25, 30, 50, 60].map((f) => ({ value: String(f), label: `${f} fps` })),
     onChange: (v) => { state.fps = Number(v); updateEstimate(); },
-  }).el);
-
-  form.append(toggleRow({
+  });
+  const audioCtl = toggleRow({
     label: '包含音频', value: state.audio, hint: caps.aac ? 'AAC 192kbps' : '当前环境不支持 AAC，将只导出画面',
     onChange: (v) => { state.audio = v; },
-  }).el);
-
-  form.append(toggleRow({
+  });
+  const inoutCtl = toggleRow({
     label: '仅导出入出点区间', value: state.useInOut,
     hint: `${fmtTC(range.start, p.fps)} → ${fmtTC(range.end, p.fps)}`,
     onChange: (v) => { state.useInOut = v; updateEstimate(); },
-  }).el);
+  });
+  form.append(fpsCtl.el, audioCtl.el, inoutCtl.el);
 
   const nameField = h('div', { class: 'field' }, h('label', {}, '文件名'), h('input', { type: 'text', value: state.filename, oninput: (e) => { state.filename = e.target.value; } }));
   form.append(nameField);
@@ -107,12 +134,13 @@ export async function openExportDialog(app) {
   const syncFormat = () => {
     const isImage = state.format === 'png';
     const isAudioOnly = state.format === 'wav';
-    for (const el of [resSelect.el, bitRateRow.el, form.children[3], form.children[4]]) el.style.display = isAudioOnly ? 'none' : '';
+    for (const el of [resSelect.el, bitRateRow.el, fpsCtl.el, audioCtl.el]) el.style.display = isAudioOnly ? 'none' : '';
+    presetBox.style.display = isAudioOnly || isImage ? 'none' : '';
     if (isImage) {
-      resSelect.el.style.opacity = '0.5';
+      resSelect.el.style.display = 'none';
       bitRateRow.el.style.display = 'none';
-      form.children[3].style.display = 'none';
-      form.children[4].style.display = 'none';
+      fpsCtl.el.style.display = 'none';
+      audioCtl.el.style.display = 'none';
     }
     updateEstimate();
   };
@@ -162,6 +190,17 @@ export async function openExportDialog(app) {
   const cancelBtn = ctl.el.querySelectorAll('.modal-foot .btn')[1];
 
   goBtn.addEventListener('click', async () => {
+    // 导出前体检：缺素材会画出占位帧，先问一句
+    const missing = p.media.filter((m) => m.missing && p.clips.some((c) => c.mediaId === m.id));
+    if (missing.length) {
+      const ok = await confirmDialog({
+        title: '有素材丢失',
+        message: `${missing.map((m) => m.name).slice(0, 6).join('、')}${missing.length > 6 ? ' 等' : ''} 未找到源文件，这些片段会显示为占位。仍要导出吗？`,
+        okText: '继续导出',
+        danger: true,
+      });
+      if (!ok) return;
+    }
     goBtn.disabled = true;
     cancelBtn.textContent = '中止';
     cancelBtn.onclick = () => { state.aborted = true; progressLabel.textContent = '正在中止…'; };

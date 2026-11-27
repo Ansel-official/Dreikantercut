@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const PRODUCT = 'DreikanterCut';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 let mainWindow = null;
 let server = null;

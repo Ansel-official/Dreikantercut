@@ -42,9 +42,30 @@ export class Viewer {
       this.safeBtn.classList.toggle('on', this.showSafe);
       this.invalidate(true);
     });
+    // 画幅快捷切换（会改工程分辨率，可撤销）
+    this.aspectSel = h('select', { title: '画幅比例', style: { height: '20px', fontSize: '10.5px' } });
+    for (const a of [
+      { v: '1920x1080', label: '16:9' },
+      { v: '1080x1920', label: '9:16' },
+      { v: '1080x1080', label: '1:1' },
+      { v: '1080x1350', label: '4:5' },
+      { v: '1920x804', label: '2.39:1' },
+      { v: '2560x1440', label: '1440p' },
+    ]) this.aspectSel.appendChild(h('option', { value: a.v }, a.label));
+    this.aspectSel.addEventListener('change', () => {
+      const [w, hh] = this.aspectSel.value.split('x').map(Number);
+      const p = this.store.project;
+      if (p.width === w && p.height === hh) return;
+      this.store.begin('切换画幅');
+      p.width = w;
+      p.height = hh;
+      this.store.commit();
+      this.requestFit();
+      this.invalidate(true);
+    });
     this.fsBtn = h('button', { class: 'btn ghost small icon', title: '全屏预览 (F)' }, icon('fullscreen', 12));
     this.fsBtn.addEventListener('click', () => this.toggleFullscreen());
-    this.top.append(this.tabLabel, spacer, this.qualitySel, this.safeBtn, this.fsBtn);
+    this.top.append(this.tabLabel, spacer, this.aspectSel, this.qualitySel, this.safeBtn, this.fsBtn);
 
     // 画面
     this.stage = h('div', { class: 'viewer-stage' });
@@ -125,7 +146,13 @@ export class Viewer {
     s.on('mediaready', () => this.invalidate(true));
     s.on('transport', () => this.onTransport());
     s.on('change', () => this.invalidate(true));
-    s.on('project', () => { this.qualitySel.value = String(s.project.settings.previewScale ?? 0.5); this.requestFit(); this.invalidate(true); });
+    s.on('project', () => {
+      this.qualitySel.value = String(s.project.settings.previewScale ?? 0.5);
+      this.syncAspect();
+      this.requestFit();
+      this.invalidate(true);
+    });
+    s.on('change', () => { this.syncAspect(); this.invalidate(true); });
     s.on('selection', () => this.invalidate());
 
     // 画面内拖动：移动选中片段的画面位置
@@ -174,6 +201,16 @@ export class Viewer {
     const s = this.store;
     this.app.pool.sync(s.playhead, s.playing);
     this.invalidate();
+  }
+
+  syncAspect() {
+    if (!this.aspectSel) return;
+    const p = this.store.project;
+    const key = `${p.width}x${p.height}`;
+    if (this.aspectSel.value !== key) {
+      const opt = Array.from(this.aspectSel.options).find((o) => o.value === key);
+      if (opt) this.aspectSel.value = key;
+    }
   }
 
   onTransport() {

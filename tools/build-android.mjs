@@ -3,7 +3,7 @@
  *   node tools/build-android.mjs [--jdk <dir>] [--sdk <dir>] [--bt 34.0.0]
  *
  * 依赖：JDK 17、Android SDK（build-tools 34.0.0 + platforms/android-34）
- * 产物：dist/DreikanterCut-1.0.0-android.apk
+ * 产物：dist/DreikanterCut-1.1.0-android.apk
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -17,8 +17,8 @@ const ROOT = path.resolve(__dirname, '..');
 const AND = path.join(ROOT, 'platforms', 'android');
 const BUILD = path.join(AND, 'build');
 const DIST = path.join(ROOT, 'dist');
-const VERSION = '1.0.0';
-const VERSION_CODE = 100;
+const VERSION = '1.1.0';
+const VERSION_CODE = 110;
 const PKG = 'design.ansel.dreikantercut';
 
 const argv = process.argv.slice(2);

@@ -25,7 +25,7 @@ import {
   toast, modal, confirmDialog, promptDialog, section, rowEl, contextMenu,
 } from './widgets.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 export function createApp(deps) {
   const { store, pool, plugins } = deps;
@@ -420,6 +420,40 @@ export function createApp(deps) {
       app.ui.timeline.layout();
     },
     openPalette() { openPalette(app); },
+    openHistory() {
+      const rowsEl = h('div', { style: { maxHeight: '58vh', overflow: 'auto' } });
+      const renderList = () => {
+        const list = store.historyEntries();
+        const cur = list.length;
+        const items = [{ keep: 0, label: '初始状态' }].concat(list.map((e) => ({ keep: e.index, label: e.label })));
+        items.reverse();
+        rowsEl.replaceChildren();
+        for (const it of items) {
+          const row = h('div', {
+            class: `pal-item ${it.keep === cur ? 'active' : ''}`,
+            style: { padding: '6px 8px', cursor: 'pointer' },
+          },
+            h('span', { style: { flex: '1' } }, it.label),
+            h('span', { class: 'k' }, it.keep === 0 ? '起点' : `#${it.keep}`),
+            it.keep === cur ? h('span', { class: 'tiny', style: { color: 'var(--accent)', marginLeft: '6px' } }, '当前') : null);
+          row.addEventListener('click', () => { store.gotoHistory(it.keep); renderList(); });
+          rowsEl.append(row);
+        }
+        if (items.length === 1) rowsEl.append(h('div', { class: 'pal-empty' }, '还没有可回退的操作'));
+      };
+      renderList();
+      modal({
+        title: '历史记录',
+        width: 520,
+        body: rowsEl,
+        footer: [
+          h('span', { class: 'hint' }, '点击任意一步即可跳回（可再重做）'),
+          h('div', { class: 'grow' }),
+          h('button', { class: 'btn small', onclick: () => { store.undo(); renderList(); } }, '撤销'),
+          h('button', { class: 'btn small', onclick: () => { store.redo(); renderList(); } }, '重做'),
+        ],
+      });
+    },
     openShortcuts() {
       const groups = new Map();
       for (const c of allCommands()) {
@@ -566,13 +600,13 @@ export function createApp(deps) {
     const bar = document.getElementById('menubar');
     const menus = [
       { label: '文件', items: ['file.new', 'file.open', 'file.recent', '|', 'file.save', 'file.saveAs', '|', 'file.import', 'file.importSrt', '|', 'file.export', 'file.exportFrame', 'file.exportSrt'] },
-      { label: '编辑', items: ['edit.undo', 'edit.redo', '|', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', '|', 'edit.delete', 'edit.rippleDelete', '|', 'edit.split', 'edit.selectAll', 'edit.deselect'] },
+      { label: '编辑', items: ['edit.undo', 'edit.redo', 'edit.history', '|', 'edit.cut', 'edit.copy', 'edit.paste', 'edit.duplicate', '|', 'edit.delete', 'edit.rippleDelete', '|', 'edit.split', 'edit.selectAll', 'edit.deselect'] },
       { label: '片段', items: ['clip.addTransition', 'clip.removeTransition', '|', 'clip.speed', 'clip.fitFill', 'clip.fitContain', 'edit.detachAudio', '|', 'clip.audioFadeIn', 'clip.audioFadeOut', 'clip.resetTransform'] },
       { label: '时间线', items: ['timeline.snap', 'timeline.rippleMode', '|', 'timeline.addMarker', 'timeline.removeMarker', 'timeline.setIn', 'timeline.setOut', 'timeline.clearInOut', '|', 'timeline.addTrackV', 'timeline.addTrackA', 'timeline.packTrack', '|', 'timeline.zoomIn', 'timeline.zoomOut', 'timeline.fit'] },
       { label: '视图', items: ['view.palette', '|', 'view.left', 'view.right', '|', 'view.project', 'view.shortcuts', '|', 'view.plugins', 'view.about'] },
     ];
 
-    const word = h('div', { class: 'mb-word' }, [h('b', {}, 'DREIKANTER'), h('i', {}, 'CUT'), h('u', {}, 'V1.0')]);
+    const word = h('div', { class: 'mb-word' }, [h('b', {}, 'DREIKANTER'), h('i', {}, 'CUT'), h('u', {}, 'V1.1')]);
     bar.append(word);
     const tinyMenu = h('button', { class: 'mb-item only-tiny', title: '命令面板' }, '≡');
     tinyMenu.addEventListener('click', () => openPalette(app));

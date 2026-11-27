@@ -1,7 +1,7 @@
 {
   "name": "DreikanterCut",
   "short_name": "DKCut",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "轻量非线性剪辑器：时间线、多轨、关键帧、插件、离线导出",
   "start_url": "./index.html",
   "scope": "./",
