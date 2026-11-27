@@ -29,6 +29,18 @@ UI 走「石墨灰 + 单一琥珀强调色 + 1px 描边」的工具型审美：�
 
 三端共用 `app/` 里同一份代码，没有平台分支逻辑（只通过 `window.dkc` 判断是否在桌面壳里）。
 
+## 下载
+
+| 平台 | 文件 | 大小 |
+|---|---|---|
+| Windows x64 | [DreikanterCut-1.1.0-win-x64.zip](https://github.com/Ansel-official/Dreikantercut/releases/download/v1.1.0/DreikanterCut-1.1.0-win-x64.zip) | 108.6 MB |
+| Android | [DreikanterCut-1.1.0-android.apk](https://github.com/Ansel-official/Dreikantercut/releases/download/v1.1.0/DreikanterCut-1.1.0-android.apk) | 0.4 MB |
+| 源码 | `git clone git@github.com:Ansel-official/Dreikantercut.git` | — |
+
+历史版本见 [Releases](https://github.com/Ansel-official/Dreikantercut/releases)。
+
+> APK 使用调试签名（keystore 在构建脚本里自动生成），仅供自用/内测；要上架应用商店请自行重签。
+
 ---
 
 ## 60 秒上手
